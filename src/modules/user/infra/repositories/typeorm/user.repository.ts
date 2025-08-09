@@ -3,6 +3,9 @@ import { Repository } from 'typeorm';
 import { InjectRepository } from '@nestjs/typeorm';
 import { IUserRepository } from 'src/modules/user/domain/repositories/IUser.repository';
 import { User } from 'src/modules/user/domain/entities/user.entity';
+import { v4 as uuid } from 'uuid';
+import { CreateUserUseCase } from 'src/modules/user/application/usecases/create-user.usecase';
+import { UpdateUserDto } from 'src/modules/user/dtos/update-user.dto';
 
 @Injectable()
 export class UserRepository implements IUserRepository {
@@ -32,23 +35,33 @@ export class UserRepository implements IUserRepository {
         })
     }
 
-    async create(body: User): Promise<User> {
+    async create(body: CreateUserUseCase.Input): Promise<CreateUserUseCase.Output> {
         const userExisting = await this.userRepository.findOne({
             where: {
                 email: body.email
             }
-        })
+        });
 
         if(userExisting) {
             throw new Error('User already exists');
         }
 
-        const user = await this.userRepository.save({
+        const user = this.userRepository.create({
+            id: uuid(),
             name: body.name,
             email: body.email,
-            password: body.password
-        })
+            password: body.password,
+            createdAt: new Date(),
+            updatedAt: new Date(),
+            deletedAt: null
+        });
 
-        return this.userRepository.create(user);
+        return this.userRepository.save(user);
     }
+
+    async update(id: string, user: UpdateUserDto): Promise<User> {
+        await this.userRepository.update(id, user);
+        return this.userRepository.findOne({ where: { id } });
+    }
+
 }

@@ -3,7 +3,7 @@ import { IsEmail, IsString, IsStrongPassword } from "class-validator";
 export class CreateUserDto {
     
     @IsString()
-    nome: string;
+    name: string;
 
     @IsEmail()
     email: string;
